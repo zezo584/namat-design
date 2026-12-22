@@ -8,6 +8,37 @@
 	addEventListener('keydown', function (e) { if (e.key === 'Escape' && n.classList.contains('open')) { menu(false); b.focus(); } });
 	matchMedia('(min-width:1081px)').addEventListener('change', function () { menu(false); });
 
+	/* الأسود والأبيض */
+	var md = $('.mode'), tc = $('meta[name=theme-color]');
+	var tint = function () { if (tc) tc.content = document.documentElement.dataset.theme === 'dark' ? '#000000' : '#ffffff'; };
+	if (md) {
+		tint();
+		md.addEventListener('click', function () {
+			var t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+			document.documentElement.dataset.theme = t; tint();
+			try { localStorage.setItem('nd-theme', t); } catch (e) { /* التخزين مقفول */ }
+		});
+	}
+
+	/* رواق الهيرو */
+	var fan = $$('.fan-i');
+	if (fan.length) {
+		var on = Math.max(0, fan.findIndex(function (x) { return x.classList.contains('act'); })), left = 10, hold0 = false;
+		var act = function (i) { on = i; fan.forEach(function (x, k) { x.classList.toggle('act', k === i); }); };
+		fan.forEach(function (a, i) {
+			a.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { hold0 = true; act(i); } });
+			a.addEventListener('pointerleave', function () { hold0 = false; });
+			a.addEventListener('focus', function () { if (a.matches(':focus-visible')) { left = 0; act(i); } });
+			// أول لمسة تكبّر العقد، والتانية تفتح المشروع
+			a.addEventListener('click', function (e) { if (!a.classList.contains('act')) { e.preventDefault(); e.stopPropagation(); left = 0; act(i); } });
+		});
+		if (!calm) { var fi = setInterval(function () {
+			if (!fan[0].isConnected || left < 1) { clearInterval(fi); return; }
+			if (hold0 || document.hidden || scrollY > innerHeight) return;
+			left--; act((on + 1) % fan.length);
+		}, 3400); }
+	}
+
 	var tb = $$('[role=tab]');
 	function tab(i, foc) {
 		tb.forEach(function (t, k) {
@@ -157,15 +188,12 @@
 			var words = p.textContent.trim().split(/\s+/); p.textContent = '';
 			return { p: p, w: words.map(function (t, i) { var x = document.createElement('i'); x.textContent = t; if (i) p.append(' '); p.append(x); return x; }) };
 		});
-		var fan = $$('.fan-i'), sp = [70, 34, 0, 34, 70], busy = false;
+		var busy = false;
 		var onScroll = function () {
 			busy = false; var h = innerHeight;
 			fills.forEach(function (f) {
 				var r = f.p.getBoundingClientRect(), q = (h * .88 - r.top) / (h * .4);
 				f.w.forEach(function (x, i) { x.classList.toggle('k', q > i / f.w.length); });
-			});
-			if (fan.length && scrollY < h * 1.2) fan.forEach(function (a) {
-				var n = +a.className.match(/f(\d)/)[1]; a.style.setProperty('--y', (-scrollY / h * sp[n]).toFixed(1));
 			});
 		};
 		addEventListener('scroll', function () { if (!busy) { busy = true; requestAnimationFrame(onScroll); } }, { passive: true });
