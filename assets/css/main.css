@@ -90,6 +90,10 @@ p+p{margin-top:1em}
 .rc{flex:0 0 clamp(270px,27vw,430px);scroll-snap-align:start;border-radius:var(--r);overflow:hidden;background:var(--s)}
 .rc img{position:relative;z-index:-1;width:100%;height:clamp(290px,27vw,430px);object-fit:cover}
 .rc>span{display:block;background:var(--s);padding:20px 24px 24px}.rc b{display:block;font-weight:500;font-size:20px;line-height:1.5}.rc small{font-size:16px;color:var(--g)}
+.rail{cursor:grab}.rail.drag{cursor:grabbing;scroll-snap-type:none;user-select:none}.rail.drag .rc{pointer-events:none}
+.rc img{-webkit-user-drag:none}
+.rail-b{position:relative;height:3px;background:var(--l);border-radius:3px;margin-top:clamp(24px,2.6vw,40px);overflow:hidden}.rail-b i{position:absolute;inset-block:0;background:#000;border-radius:3px}
+.rail-s.fit .arrows,.rail-s.fit .rail-b{display:none}
 .rail:focus-visible{outline-offset:-2px}
 
 /* two dark cards */

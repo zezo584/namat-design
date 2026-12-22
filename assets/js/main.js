@@ -27,13 +27,59 @@
 		});
 	});
 
+	/* شريط المشاريع: أسهم بتلف، وسحب بالماوس، ومؤشر للمكان */
 	var ra = $('.rail');
-	$$('.arrows button').forEach(function (x) {
-		x.addEventListener('click', function () {
-			var w = $('.rc', ra).offsetWidth + 20, d = +x.dataset.r * (document.documentElement.dir === 'rtl' ? -1 : 1);
-			ra.scrollBy({ left: d * w, behavior: calm ? 'auto' : 'smooth' });
+	if (ra) {
+		var rs = document.documentElement.dir === 'rtl' ? -1 : 1, rc = $$('.rc', ra), rb = $('.rail-b i'), aim = -1, idle = 0;
+		var pos = function () { return Math.max(0, ra.scrollLeft * rs); };
+		var stops = function () { // أماكن الوقوف، من غير تكرار عند الآخر
+			var max = ra.scrollWidth - ra.clientWidth, o = [], f = rc[0].offsetLeft, w = rc[0].offsetWidth;
+			rc.forEach(function (c) {
+				var x = Math.min(max, rs < 0 ? (f + w) - (c.offsetLeft + c.offsetWidth) : c.offsetLeft - f);
+				if (!o.length || x - o[o.length - 1] > 40) o.push(x); else o[o.length - 1] = x;
+			});
+			return o;
+		};
+		var near = function (o, x) { return o.reduce(function (m, v, i) { return Math.abs(v - x) < Math.abs(o[m] - x) ? i : m; }, 0); };
+		var to = function (i) {
+			var o = stops(); aim = (i + o.length) % o.length;
+			ra.scrollTo({ left: o[aim] * rs, behavior: calm ? 'auto' : 'smooth' });
+		};
+		var bar = function () {
+			var max = ra.scrollWidth - ra.clientWidth, k = ra.clientWidth / ra.scrollWidth;
+			rb.style.width = Math.min(100, k * 100) + '%';
+			rb.style.insetInlineStart = (max > 0 ? Math.min(1, pos() / max) * (1 - k) * 100 : 0) + '%';
+			$('.rail-s').classList.toggle('fit', max < 8);
+		};
+		$$('[data-r]').forEach(function (x) {
+			x.addEventListener('click', function () { to((aim < 0 ? near(stops(), pos()) : aim) + (+x.dataset.r)); });
 		});
-	});
+		ra.addEventListener('scroll', function () { bar(); clearTimeout(idle); idle = setTimeout(function () { aim = -1; }, 160); }, { passive: true });
+		ra.addEventListener('keydown', function (e) {
+			var d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
+			e.preventDefault(); to((aim < 0 ? near(stops(), pos()) : aim) + d * rs);
+		});
+		addEventListener('resize', bar); bar();
+
+		var dn = null, moved = 0;
+		ra.addEventListener('dragstart', function (e) { e.preventDefault(); });
+		ra.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' && e.button === 0) { dn = { x: e.clientX, l: ra.scrollLeft, p: pos() }; moved = 0; } });
+		addEventListener('pointermove', function (e) {
+			if (!dn) return;
+			moved = Math.max(moved, Math.abs(e.clientX - dn.x));
+			if (moved > 6) { ra.classList.add('drag'); ra.scrollLeft = dn.l - (e.clientX - dn.x); }
+		});
+		var end = function () {
+			if (!dn) return;
+			var from = dn.p; dn = null; if (moved <= 6) return;
+			var o = stops(), x = pos(), i = near(o, x), st = near(o, from);
+			if (i === st && Math.abs(x - from) > 60) i = Math.max(0, Math.min(o.length - 1, i + (x > from ? 1 : -1)));
+			to(i); setTimeout(function () { ra.classList.remove('drag'); }, calm ? 0 : 650);
+		};
+		addEventListener('pointerup', end); addEventListener('pointercancel', end);
+		// بعد السحب ما يفتحش المشروع بالغلط
+		ra.addEventListener('click', function (e) { if (moved > 6) { e.preventDefault(); e.stopPropagation(); moved = 0; } }, true);
+	}
 
 	var bn = $('.ban');
 	if (bn && $$('.ban-i', bn).length > 1) {
@@ -91,7 +137,8 @@
 			el.classList.add('rv');
 			new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { el.classList.add('in'); o.disconnect(); } }, { threshold: .15 }).observe(el.parentNode);
 		});
-		group('.steps li', 'st'); group('.duo-c', 'st'); group('.rc', 'st'); group('.facts>div', 'st');
+		group('.steps li', 'st'); group('.duo-c', 'st'); group('.rc', 'st');
+		if (ra) new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { rc.forEach(function (c) { c.classList.add('in'); }); o.disconnect(); } }, { threshold: .15 }).observe(ra); group('.facts>div', 'st');
 		$$('.gal a:not(:first-child),.tabs,.next,.foot-cta>div').forEach(function (x) { x.classList.add('st'); });
 		$$('.st').forEach(function (x) { io.observe(x); });
 		$$('.draw').forEach(function (x) { x.classList.add('wait'); io.observe(x); });
